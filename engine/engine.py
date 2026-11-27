@@ -30,9 +30,11 @@ No need for Inheritance. The StartEvent comes with Pydantic already incorporated
 """
 
 
-allowed_url = "youtu.be"
+allowed_url = { "youtube.com","www.youtube.com","m.youtube.com","music.youtube.com","youtu.be","youtube-nocookie.com",
+    "www.youtube-nocookie.com",
+}
 def checkUrl(url: AnyUrl):
-    if url.host == allowed_url:
+    if url.host in allowed_url:
         return url
     raise ValueError("The URL is not a valid youtube url")
 
@@ -41,13 +43,15 @@ r8_url: TypeAlias = Annotated[AnyUrl, AfterValidator(checkUrl)]
 class InputProcess(StartEvent):
     url :  r8_url
 
-test = InputProcess(url="https://youtu.be/KvIR7v2E6C0?si=XWRObveaPAIhF1U3")
-print(test)
+class InputStartFlow(Workflow):
+    @step
+    async def startFlow(self, ev: InputProcess) -> StopEvent:
+        return StopEvent(result = f"The url is {ev.url}")
 
 
-# async def run():
-#     w = InputProcess()
-#     res = await w.run()
-#     print(res)
-#
-# asyncio.run(run())
+async def run():
+    w = InputStartFlow()
+    res = await w.run(url="https://youtu.be/vghv2DLGvVg")
+    print(res)
+
+asyncio.run(run())
