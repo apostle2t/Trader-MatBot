@@ -5,24 +5,38 @@
 
 * I am stuck between choosing the static or the agentic extraction method.
 """
-
 from google import genai
+from pydantic import AnyUrl
 import time
+from dotenv import load_dotenv
+import os
 
-client = genai.Client()
-interaction = client.interactions.create(
-    model='gemini-4-hydrogen',
-    input=[
-        {"type": "text", "text": "Please summarize the video in 3 sentences."},
-        {
-            "type": "video",
-            "uri": "https://www.youtube.com/watch?v=9hE5-98ZeCg"
-        }
-    ]
-)
+load_dotenv()
 
-while interaction.status == "in_progress":
-    time.sleep(5)
-    interaction = client.interactions.get(interaction.id)
+class VideoProcess:
+    def __init__(self, url:str):
+        self.url = url
 
-print(interaction.output_text)
+    def processVideo(self):
+        client = genai.Client(api_key = os.getenv("GEMINI"))
+        interaction = client.interactions.create(
+            model='gemini-3.8-flash',
+            input=[
+                {"type": "text", "text": "Please summarize the video in 3 sentences."},
+                {
+                    "type": "video",
+                    "uri": self.url
+                }
+            ],
+            background = True
+        )
+        while interaction.status == "in_progress":
+            print("Processing...")
+            time.sleep(3)
+            interaction = client.interactions.get(interaction.id)
+
+        print(interaction.output_text)
+
+
+test = VideoProcess(url="https://youtu.be/23O3S4K1mGY?si=RSxdOMmecSkoA-y-")
+test.processVideo()
