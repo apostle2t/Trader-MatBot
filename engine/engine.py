@@ -2,6 +2,7 @@ from workflows import Workflow, step
 from pydantic import AnyUrl, AfterValidator
 from typing import Annotated, TypeAlias
 from inputValidator import checkUrl
+from video_analysis.video_processor import VideoProcess
 from workflows.events import (
     Event,
     StartEvent,
@@ -32,15 +33,14 @@ class MainFlow(Workflow):
 
     @step
     async def videoProcess(self, ev: CarryLink) -> StopEvent:
-        # We want to call the Gemini model to handle the extraction of the info from the link
-        return StopEvent(result = ev.link)
-
-
+        res = VideoProcess(url=str(ev.link))
+        res = await res.processVideo()
+        return StopEvent(result = res)
 
 
 async def run():
     w = MainFlow()
-    res = await w.run(url="https://youtu.be/vghv2DLGvVg")
+    res = await w.run(url="https://youtu.be/zhWDdy_5v2w?si=i0BUHLm92DFPuSaF")
     print(res)
 
 asyncio.run(run())

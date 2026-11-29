@@ -10,6 +10,8 @@ from pydantic import AnyUrl
 import time
 from dotenv import load_dotenv
 import os
+import time
+from datetime import timedelta
 
 load_dotenv()
 
@@ -17,7 +19,7 @@ class VideoProcess:
     def __init__(self, url:str):
         self.url = url
 
-    def processVideo(self):
+    async def processVideo(self):
         client = genai.Client(api_key = os.getenv("GEMINI"))
         interaction = client.interactions.create(
             model='gemini-3.8-flash',
@@ -30,8 +32,11 @@ class VideoProcess:
             ],
             background = True
         )
+        start = time.perf_counter()
         while interaction.status == "in_progress":
-            print("Processing...")
+            el_time = int(time.perf_counter() - start)
+            minute, second = divmod(el_time,60)
+            print(f"Processing....Time: {minute:02d}:{second:02d}")
             time.sleep(3)
             interaction = client.interactions.get(interaction.id)
 
