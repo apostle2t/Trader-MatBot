@@ -27,15 +27,21 @@ class CarryLink(Event):
 
 
 class MainFlow(Workflow):
+
+    # We extract the link and validate it
     @step
     async def startFlow(self, ev: InputProcess) -> CarryLink:
         return CarryLink(link=ev.url)
 
+    # Pass the validated link to the video processing step
     @step
     async def videoProcess(self, ev: CarryLink) -> StopEvent:
         res = VideoProcess(url=str(ev.link))
         res = await res.processVideo()
         return StopEvent(result = res)
+
+    # Extract the fields based on the rules
+
 
 
 async def run():
