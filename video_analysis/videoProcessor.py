@@ -100,7 +100,7 @@ class VideoProcess:
 
             interaction = client.interactions.get(interaction.id)
 
-        print(interaction.output_text)
+        return interaction.output_text
 
 #
 # test = VideoProcess(url="https://youtu.be/23O3S4K1mGY?si=RSxdOMmecSkoA-y-")

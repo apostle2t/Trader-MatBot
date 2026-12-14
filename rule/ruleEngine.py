@@ -22,7 +22,7 @@ llm = OpenRouter(
 )
 
 
-async def returnRules(text):
+async def returnRules(text : str):
 
     rules = await llm.astructured_predict(
 
