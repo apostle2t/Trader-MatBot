@@ -26,4 +26,4 @@ def checkUrl(url: AnyUrl):
         return url
     raise ValueError("The URL is not a valid youtube url")
 
-r8_url: TypeAlias = Annotated[AnyUrl, AfterValidator(checkUrl)]
+# r8_url: TypeAlias = Annotated[AnyUrl, AfterValidator(checkUrl)]
