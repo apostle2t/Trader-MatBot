@@ -2,7 +2,8 @@ from workflows import Workflow, step
 from pydantic import AnyUrl, AfterValidator
 from typing import Annotated, TypeAlias
 from inputValidator import checkUrl
-from video_analysis.video_processor import VideoProcess
+from video_analysis.videoProcessor import VideoProcess
+from rule.ruleEngine import returnRules
 from workflows.events import (
     Event,
     StartEvent,
@@ -52,8 +53,14 @@ class MainFlow(Workflow):
 
     # Extract the fields based on the rules
     @step
-    async def extractRules(self):
-        pass
+    async def extractRules(self, ev: VideoData) -> StopEvent:
+
+        data = ev.data
+
+        extracted_rules = await returnRules(data)
+
+        return StopEvent(result = extracted_rules)
+
 
 
 

@@ -20,8 +20,11 @@ class VideoProcess:
         self.url = url
 
     async def processVideo(self):
+
         client = genai.Client(api_key = os.getenv("GEMINI"))
+
         interaction = client.interactions.create(
+
             model='gemini-3.8-flash',
             input=[
                 {"type": "text", "text": "Please summarize the video in 3 sentences."},
@@ -30,14 +33,23 @@ class VideoProcess:
                     "uri": self.url
                 }
             ],
+
             background = True
+
         )
+
         start = time.perf_counter()
+
         while interaction.status == "in_progress":
+
             el_time = int(time.perf_counter() - start)
+
             minute, second = divmod(el_time,60)
+
             print(f"Processing....Time: {minute:02d}:{second:02d}")
+
             time.sleep(3)
+
             interaction = client.interactions.get(interaction.id)
 
         print(interaction.output_text)
