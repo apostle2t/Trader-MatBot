@@ -49,13 +49,13 @@ class MainFlow(Workflow):
 
         res = await res.processVideo()
 
-        return VideoData(data = res)
+        return VideoData(data = str(res))
 
     # Extract the fields based on the rules
     @step
     async def extractRules(self, ev: VideoData) -> StopEvent:
 
-        data = ev.data
+        data = str(ev.data)
 
         extracted_rules = await returnRules(data)
 
@@ -66,9 +66,9 @@ class MainFlow(Workflow):
 
 async def run():
 
-    w = MainFlow()
+    w = MainFlow(timeout = 600)
 
-    res = await w.run(url="https://youtu.be/zhWDdy_5v2w?si=i0BUHLm92DFPuSaF")
+    res = await w.run(url="https://youtu.be/OW_4IeQmuqU?si=LgHLWJXAhaliuZM9")
 
     print(res)
 

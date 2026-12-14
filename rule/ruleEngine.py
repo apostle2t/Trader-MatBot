@@ -13,7 +13,7 @@ llm = OpenRouter(
 
     api_key=os.getenv("OPENROUTER_API_KEY"),
 
-    max_tokens=3000,
+    max_tokens=6000,
 
     context_window=64000,
 
@@ -24,7 +24,7 @@ llm = OpenRouter(
 
 async def returnRules(text):
 
-    rules = await llm.structured_predict(
+    rules = await llm.astructured_predict(
 
         StrategyRules, EXTRACTION_PROMPT, video_description=text
 
