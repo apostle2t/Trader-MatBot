@@ -59,7 +59,7 @@ class MainFlow(Workflow):
 
         extracted_rules = await returnRules(data)
 
-        return StopEvent(result = f"The returned data is: {data}")
+        return StopEvent(result = f"The returned rules are:\n{extracted_rules}")
 
 
 

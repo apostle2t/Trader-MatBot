@@ -17,19 +17,23 @@ class Condition(BaseModel):
         description="What price does relative to the concept"
     )
 
-    params: dict | None = Field(description="Settings, e.g. {'period': 14} for RSI or {'lookback': 20} for a swing high")
+    params: dict | None = Field(description=(
+        "Settings, e.g. {'period': 14} for RSI or {'candles_each_side': 1} for a swing high "
+        "(a 3-candle pattern means 1 candle on each side)"
+    ))
 
     timeframe: str | None = Field(description="Candle timeframe this rule is checked on, e.g. '1d', '4h', '1h'")
 
     status: Literal["explicit", "assumed"] = Field(description=(
-        "'explicit' = the trader said or showed every detail of this rule: the concept, its settings, "
-        "the action and any value. On-screen text counts as shown. "
-        "'assumed' = the trader mentioned this rule, but at least one detail was not given and had to "
-        "be filled in. List those details in inferred_details."
+        "'explicit' = a programmer could implement this rule without asking any questions: "
+        "the concept, its settings, the action and any value were all said or shown. "
+        "On-screen text counts as shown. "
+        "'assumed' = the trader mentioned this rule, but at least one detail was not given "
+        "and had to be filled in. List those details in inferred_details."
     ))
 
     inferred_details: list[str] = Field(description=(
-        "Details not given by the trader that had to be filled in, e.g. ['lookback', 'period']. "
+        "Details not given by the trader that had to be filled in, e.g. ['candles_each_side', 'period']. "
         "Empty if status is 'explicit'."
     ))
 
@@ -56,27 +60,57 @@ class Exit(BaseModel):
     evidence: str | None = Field(description="Timestamp and short quote supporting this level")
 
 
+class Scenario(BaseModel):
+    """One complete way to take a trade, e.g. 'reversal short' or 'continuation long'."""
+
+    name: str = Field(description="Short name for this setup, e.g. 'Reversal short after rejection of an old high'")
+
+    direction: Literal["long", "short"] = Field(description="Whether this scenario buys or sells short")
+
+    execution_timeframe: str | None = Field(description="Timeframe on which this scenario's trades are entered and exited")
+
+    bias_logic: Literal["all", "any"] = Field(description="'all' if every bias condition must be true, 'any' if one is enough")
+
+    bias: list[Condition] = Field(description=(
+        "Higher-timeframe context that must be true before looking for an entry, "
+        "e.g. a weekly level being rejected. These do not trigger a trade on their own"
+    ))
+
+    trigger_logic: Literal["all", "any"] = Field(description="'all' if every trigger condition must be true, 'any' if one is enough")
+
+    triggers: list[Condition] = Field(description=(
+        "The exact signal that opens the trade once the bias is in place, "
+        "e.g. a swing failure pattern on the 1h chart"
+    ))
+
+    invalidation: list[Condition] = Field(description=(
+        "Conditions that cancel this trade idea entirely, e.g. a close above 50% of a fair value gap. "
+        "Do not repeat these in exit"
+    ))
+
+    exit: list[Condition] = Field(description="Conditions for closing an open trade, apart from stop-loss, take-profit and invalidation")
+
+    stop_loss: Exit = Field(description="Stop-loss rule for this scenario. Use status 'missing' if never mentioned")
+
+    take_profit: Exit = Field(description="Take-profit rule for this scenario. Use status 'missing' if never mentioned")
+
+
 class StrategyRules(BaseModel):
     """A trading strategy extracted from a YouTube video."""
 
     assets: list[str] = Field(description="Assets the strategy is applied to, e.g. ['BTCUSD']. Empty if none mentioned")
 
-    execution_timeframe: str | None = Field(description="Timeframe on which trades are entered and exited")
+    scenarios: list[Scenario] = Field(description=(
+        "Each distinct setup the trader describes. If the trader gives alternatives "
+        "('if rejected... / if accepted...'), create a separate scenario for each. "
+        "If the trader shows only one direction but says the strategy works both ways, "
+        "create the mirrored scenario too and mark its conditions 'assumed'"
+    ))
 
-    direction: Literal["long", "short", "both"] | None = Field(description="Whether the strategy buys, sells short, or both")
+    untestable_rules: list[str] = Field(description=(
+        "Rules that need outside information (news, economic calendar, sessions) or personal "
+        "judgement, so they cannot be checked from price data alone. Describe each one with its timestamp"
+    ))
 
-    entry_logic: Literal["all", "any"] = Field(description="'all' if every entry condition must be true, 'any' if one is enough")
-
-    entry: list[Condition] = Field(description="Conditions for entering a trade")
-
-    exit_logic: Literal["all", "any"] = Field(description="'all' if every exit condition must be true, 'any' if one is enough")
-
-    exit: list[Condition] = Field(description="Conditions for exiting a trade, apart from stop-loss and take-profit")
-
-    stop_loss: Exit = Field(description="Stop-loss rule. Use status 'missing' if never mentioned")
-
-    take_profit: Exit = Field(description="Take-profit rule. Use status 'missing' if never mentioned")
-
-    unclear_points: list[str] = Field(description="Anything vague, contradictory, discretionary or not testable")
-
+    unclear_points: list[str] = Field(description="Anything vague, contradictory or missing that does not fit the fields above")
 
