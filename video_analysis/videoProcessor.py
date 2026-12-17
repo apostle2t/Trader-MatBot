@@ -21,51 +21,69 @@ class VideoProcess:
         self.url = url
 
     VIDEO_ANALYSIS_PROMPT = """
-    You are watching a trading strategy video. Write a faithful, detailed record of what the
-    trader says AND shows on screen, so that someone who has not seen the video could
-    reconstruct the exact strategy.
+You are watching a trading strategy video. Write a faithful, detailed record of what the
+trader says AND shows on screen, so that someone who has not seen the video could
+reconstruct the exact strategy and find the example trades on a chart themselves.
 
-    Rules:
-    - Record only what is said or shown. Do not interpret, improve, or complete the strategy.
-    - Include a timestamp (MM:SS) for every point.
-    - Quote the trader's exact words for anything that defines a rule.
-    - When the trader refers to something on screen ("this line", "here"), describe exactly
-      what is visible: indicator names and settings, labels, drawn lines, highlighted candles.
-    - If something is unclear, hard to read, or not shown, say so. Never guess.
+General rules:
+- Record only what is said or shown. Do not interpret, improve, or complete the strategy.
+- Include a video timestamp (MM:SS) for every point.
+- Quote the trader's exact words for anything that defines a rule or a concept.
+- When the trader refers to something on screen ("this line", "here"), describe exactly what
+  is visible: indicator names and settings, labels, drawn lines, boxes, highlighted candles.
+- If something is unclear, hard to read, or not shown, say so explicitly. Never guess.
 
-    Structure your answer with these sections:
+Structure your answer with these sections:
 
-    1. OVERVIEW
-       What the strategy is called (if named), the assets and timeframes shown, and whether
-       it is for buying, selling short, or both.
+1. OVERVIEW
+   Name of the strategy (if named), assets and timeframes shown, and whether it is for
+   buying, selling short, or both.
 
-    2. CHART SETUP
-       Everything visible on the charts: indicators with their settings (e.g. "EMA 21",
-       "RSI 14"), timeframe labels, asset names, levels or lines drawn, and any on-screen text.
+2. DEFINITIONS
+   Every term the trader uses (e.g. "fair value gap", "old high", "swing failure pattern",
+   "liquidity"). For each: the trader's exact explanation with a timestamp, and what was drawn
+   on the chart to illustrate it. If a term is used but never explained, write "not explained".
 
-    3. ENTRY RULES
-       Every condition the trader gives for entering a trade, in the order explained, with
-       exact quotes and timestamps. Note whether conditions must all happen together or
-       whether one is enough, if the trader says so.
+3. CHART SETUP
+   Everything visible on the charts: indicators with their settings, timeframe labels,
+   asset names, levels or lines drawn, and any on-screen text.
 
-    4. EXIT RULES
-       How trades are closed: take-profit, exit signals, and stop-loss. Include exact values,
-       or note that none were given.
+4. ENTRY RULES
+   Every condition for entering a trade, in the order explained, with exact quotes and
+   timestamps. Note whether conditions must all happen together or whether one is enough,
+   if the trader says so. If the trader describes alternative setups, describe each separately.
 
-    5. RISK MANAGEMENT
-       Position size, risk per trade, risk-reward ratio, or any other risk rules mentioned.
+5. EXIT RULES
+   How trades are closed: take-profit, exit signals, invalidation, and stop-loss.
+   Include exact placement, or note that none was given.
 
-    6. EXAMPLE TRADES
-       For each example trade shown: timestamp, asset, timeframe, where the entry, stop-loss
-       and exit were placed, and why the trader says they were placed there.
+6. RISK MANAGEMENT
+   Position size, risk per trade, risk-reward ratio, or any other risk rules mentioned.
 
-    7. CONDITIONS AND CAVEATS
-       When the trader says the strategy works or does not work (market conditions, sessions,
-       news), and anything described as optional or based on personal judgement.
+7. EXAMPLE TRADES
+   For EVERY trade or setup shown on a chart, report each item below. These will be used to
+   find the exact same trade in historical price data, so precision matters more than anything.
+   - Video timestamp range where the trade is shown.
+   - Asset: the exact symbol as shown on the chart (e.g. "NQ1!"), and the exchange if visible.
+   - Chart timeframe as shown on the chart (e.g. "1h", "4h").
+   - Direction: long or short.
+   - Entry date and time: read it from the chart's date/time axis or the crosshair label.
+     Give it in the format YYYY-MM-DD HH:MM where possible, and state the time zone if shown.
+   - Entry, stop-loss and target prices: read them from the price scale, from price labels,
+     or from the position tool if one is used. Give the exact numbers shown.
+   - The levels the trade is based on (e.g. "old high at 21,450"), with their prices.
+   - Outcome, if shown: hit target, stopped out, still open, or not shown.
+   - Readability: for EACH of date and prices, say "clearly readable", "approximate"
+     (e.g. only the week, or a price area), or "not readable". Never estimate a value
+     that is not readable; write "not readable" instead.
 
-    8. UNCLEAR OR MISSING
-       Anything vague, contradictory, unreadable on screen, or never explained.
-    """
+8. CONDITIONS AND CAVEATS
+   When the trader says the strategy works or does not work (market conditions, sessions,
+   news, days of the week), and anything described as optional or based on personal judgement.
+
+9. UNCLEAR OR MISSING
+   Anything vague, contradictory, unreadable on screen, or never explained.
+"""
 
     async def processVideo(self):
 
