@@ -48,7 +48,7 @@ class MainFlow(Workflow):
         res = VideoProcess(url=str(ev.link))
 
         res = await res.processVideo()
-
+        #print(res)
         return VideoData(data = str(res))
 
     # Extract the fields based on the rules
@@ -58,6 +58,8 @@ class MainFlow(Workflow):
         data = str(ev.data)
 
         extracted_rules = await returnRules(data)
+
+        print(extracted_rules.model_dump_json(indent = 2))
 
         return StopEvent(result = f"The returned rules are:\n{extracted_rules}")
 

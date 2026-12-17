@@ -71,7 +71,7 @@ class VideoProcess:
 
         client = genai.Client(api_key = os.getenv("GEMINI"))
 
-        interaction = client.interactions.create(
+        interaction = await client.aio.interactions.create(
 
             model='gemini-3.8-flash',
             input=[
@@ -96,9 +96,9 @@ class VideoProcess:
 
             print(f"Processing....Time: {minute:02d}:{second:02d}")
 
-            asyncio.sleep(3)
+            await asyncio.sleep(3)
 
-            interaction = client.interactions.get(interaction.id)
+            interaction = await client.aio.interactions.get(interaction.id)
 
         return interaction.output_text
 
