@@ -126,7 +126,8 @@ class StrategyRules(BaseModel):
     example_trades: list[ExampleTrade] = Field(description="Every trade the trader shows on a chart. Empty if none shown")
 
     untestable_rules: list[str] = Field(description=(
-        "Rules that need outside information (news, economic calendar, sessions) or personal judgement. "
+        "Rules that need outside information (news, economic calendar) or personal judgement. "
+        "Trading sessions and times of day are testable, so they do not belong here. "
         "Describe each one with its timestamp"
     ))
 

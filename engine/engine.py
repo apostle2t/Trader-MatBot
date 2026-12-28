@@ -4,6 +4,7 @@ from typing import Annotated, TypeAlias
 from inputValidator import checkUrl
 from video_analysis.videoProcessor import VideoProcess
 from rule.ruleEngine import returnRules
+from storage.storage import rulesPath, save
 from workflows.events import (
     Event,
     StartEvent,
@@ -33,6 +34,8 @@ class VideoData(Event):
 
     data : str
 
+    url : str
+
 class MainFlow(Workflow):
 
     # We extract the link and validate it
@@ -49,17 +52,21 @@ class MainFlow(Workflow):
 
         res = await res.processVideo()
         #print(res)
-        return VideoData(data = str(res))
+        return VideoData(data = res, url = str(ev.link))
 
     # Extract the fields based on the rules
     @step
     async def extractRules(self, ev: VideoData) -> StopEvent:
 
-        data = str(ev.data)
+        extracted_rules = await returnRules(ev.data)
 
-        extracted_rules = await returnRules(data)
+        rules_json = extracted_rules.model_dump_json(indent = 2)
 
-        print(extracted_rules.model_dump_json(indent = 2))
+        path = rulesPath(ev.url)
+        save(path, rules_json)
+
+        print(rules_json)
+        print(f"Rules saved to: {path}")
 
         return StopEvent(result = f"The returned rules are:\n{extracted_rules}")
 
@@ -74,4 +81,5 @@ async def run():
 
     print(res)
 
-asyncio.run(run())
+if __name__ == "__main__":
+    asyncio.run(run())

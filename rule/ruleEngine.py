@@ -13,7 +13,7 @@ llm = OpenRouter(
 
     api_key=os.getenv("OPENROUTER_API_KEY"),
 
-    max_tokens=6000,
+    max_tokens=16000,
 
     context_window=64000,
 

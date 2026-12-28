@@ -42,8 +42,13 @@ precise, faithful to the trader, and honest about what is unknown.
 - Link each trade to the scenario it demonstrates.
 
 # Untestable rules
-Rules that need outside information (news, economic calendar, trading sessions) or personal judgement
+Rules that need outside information (news, economic calendar) or personal judgement
 go into untestable_rules, NOT into any scenario.
+
+# Trading sessions and times
+Session, time-of-day and day-of-week rules CAN be checked from candle timestamps, so they are normal
+scenario rules. If one limits when a trade may be opened, put it in bias. If the trader did not give
+the exact hours or the time zone, mark the rule "assumed" and list what is missing in inferred_details.
 
 # Video description
 {video_description}

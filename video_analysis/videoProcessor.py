@@ -13,12 +13,18 @@ import os
 import time
 import asyncio
 from datetime import timedelta
+from storage.storage import descriptionPath, save
 
 load_dotenv()
 
 class VideoProcess:
     def __init__(self, url:str):
         self.url = url
+
+    MODEL = "gemini-3.8-flash"
+
+    # Seconds to wait before each new attempt when Gemini is overloaded
+    RETRY_WAITS = [30, 60, 120]
 
     VIDEO_ANALYSIS_PROMPT = """
 You are watching a trading strategy video. Write a faithful, detailed record of what the
@@ -85,13 +91,49 @@ Structure your answer with these sections:
    Anything vague, contradictory, unreadable on screen, or never explained.
 """
 
-    async def processVideo(self):
+    async def processVideo(self) -> str:
+
+        # Reuse the saved description if this video was already processed
+        path = descriptionPath(self.url, self.VIDEO_ANALYSIS_PROMPT, self.MODEL)
+
+        if path.exists():
+            print(f"Using saved video description: {path}")
+            return path.read_text(encoding="utf-8")
 
         client = genai.Client(api_key = os.getenv("GEMINI"))
 
+        # The final None means: no more attempts after this one
+        for wait in [*self.RETRY_WAITS, None]:
+
+            interaction = await self.runInteraction(client)
+
+            overloaded = interaction.status == "failed" and any(
+                error.code == "UNAVAILABLE" for error in interaction.errors or []
+            )
+
+            if not overloaded or wait is None:
+                break
+
+            print(f"Gemini is overloaded. Trying again in {wait} seconds")
+
+            await asyncio.sleep(wait)
+
+        # Stop here if the video failed, otherwise the next step would invent a strategy
+        if interaction.status != "completed" or not interaction.output_text:
+            raise RuntimeError(
+                f"Video processing failed (status: {interaction.status}, errors: {interaction.errors})"
+            )
+
+        save(path, interaction.output_text)
+
+        return interaction.output_text
+
+    # Sends the video to Gemini once and waits until it is finished
+    async def runInteraction(self, client):
+
         interaction = await client.aio.interactions.create(
 
-            model='gemini-3.8-flash',
+            model=self.MODEL,
             input=[
                 {"type": "text", "text": self.VIDEO_ANALYSIS_PROMPT},
                 {
@@ -106,7 +148,7 @@ Structure your answer with these sections:
 
         start = time.perf_counter()
 
-        while interaction.status == "in_progress":
+        while interaction.status in ("queued", "in_progress"):
 
             el_time = int(time.perf_counter() - start)
 
@@ -118,7 +160,7 @@ Structure your answer with these sections:
 
             interaction = await client.aio.interactions.get(interaction.id)
 
-        return interaction.output_text
+        return interaction
 
 #
 # test = VideoProcess(url="https://youtu.be/23O3S4K1mGY?si=RSxdOMmecSkoA-y-")
